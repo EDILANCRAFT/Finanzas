@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Seguridad: la app solo puede cargar sus propios archivos y solo puede conectarse a
+         GitHub (para la copia cifrada). ws://localhost es solo para Live Server en el PC. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com ws://localhost:* ws://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Que los buscadores no muestren la página -->
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Finanzas</title>
+    <!-- App instalable: Android ("Instalar app") e iPhone ("Agregar a inicio") -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Finanzas" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="stylesheet" href="css/estilos.css" />
+  </head>
+  <body>
+    <!-- Pantalla de carga (se oculta sola al terminar de arrancar: ver js/splash.js) -->
+    <div id="splash" role="status" aria-label="Cargando">
+      <div class="sp-r">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="#1e2a3a" stroke-width="6" />
+          <circle
+            cx="50"
+            cy="50"
+            r="44"
+            fill="none"
+            stroke="#3b9eff"
+            stroke-width="6"
+            stroke-linecap="round"
+            stroke-dasharray="70 207"
+          /></svg
+        ><span>💰</span>
+      </div>
+      <div class="sp-t">Finanzas</div>
+      <div class="sp-s">Cargando tus cuentas…</div>
+    </div>
+    <script src="js/splash.js"></script>
+    <!-- PANTALLA PRINCIPAL. Cada <details class="card"> (menos el Resumen) se convierte al
+         arrancar en un botón + una pestaña a pantalla completa (ver js/navegacion.js). -->
+    <main>
+      <h1>💰 Finanzas</h1>
+
+
+      <!-- RESUMEN MENSUAL: "Libre para mí", barra de colores y desglose (lo llena calc() en js/calculo.js) -->
+      <details class="card" open>
+        <summary>Resumen mensual<span class="tot" id=""></span></summary>
+        <div class="body">
+          <div id="overBox"></div>
+          <div id="alerts"></div>
+          <div class="li"><span>Libre para mí (después de gastos, deudas y ahorros)</span></div>
+          <div class="big" id="libre">$0</div>
+          <div class="note" id="libreSub" style="margin: 0"></div>
+          <div class="note" id="rendNote" style="margin: 4px 0 0"></div>
+          <div class="bar" id="bar"></div>
+          <div id="sum"></div>
+        </div>
+      </details>
+
+      <!-- CHECKLIST DEL MES: salario, ítems por separar e ingresos extra (js/checklist.js) -->
+      <details class="card" open>
+        <summary>✅ Separar este mes (checklist)<span class="tot" id="t_chk"></span></summary>
+        <div class="body">
+          <label id="salLbl">Salario que me llegó este mes (COP)</label
+          ><input id="salIn" class="money" type="text" inputmode="numeric" /><label for="salCta">Me llega a</label
+          ><select
+            id="salCta"
+            onchange="
+              S.salCta = this.value;
+              const o = S.sal[mes()];
+              if (o) o.a = this.value;
+              calc();
+            "
+          ></select>
+          <div id="chk" style="margin-top: 8px"></div>
+          <div id="exBox" class="row" style="border-style: solid; margin-top: 12px" hidden>
+            <b style="font-size: 15px">💸 ¿Te llegó otro dinero?</b>
+            <div class="note" style="margin-top: 2px">
+              Se suma como ingreso extra del mes: no cambia tu salario ni reinicia el checklist.
+            </div>
+            <div class="g2">
+              <div>
+                <label for="exV">Monto</label
+                ><input id="exV" class="money" type="text" inputmode="numeric" placeholder="$ 0" />
+              </div>
+              <div>
+                <label for="exA">Me llegó a</label
+                ><select id="exA"></select>
+              </div>
+            </div>
+            <div class="g2">
+              <div>
+                <label for="exC">Tipo</label
+                ><select id="exC"></select>
+              </div>
+              <div><label for="exN">Detalle (opcional)</label><input id="exN" placeholder="Ej: bono, venta" /></div>
+            </div>
+            <button onclick="addExtra()" id="exBtn">Sumar al mes</button>
+            <div id="exList" style="margin-top: 6px"></div>
+          </div>
+          <div id="hist" style="margin-top: 10px"></div>
+        </div>
+      </details>
+
+      <!-- TRANSACCIONES: formulario y movimientos del mes (js/transacciones.js) -->
+      <details class="card" id="txCard">
+        <summary>🧾 Transacciones<span class="tot" id="t_tx"></span></summary>
+        <div class="body">
+          <div class="note" style="margin: 0 0 10px">
+            Anota lo que gastas, recibes, giras o retiras en efectivo, y desde qué cuenta. Las tanqueadas y los
+            mantenimientos de la moto ya se cuentan solos en el historial, no los repitas aquí.
+          </div>
+          <div class="seg" id="txTipo">
+            <button data-t="g" onclick="txTipo('g')">Gasto</button
+            ><button data-t="i" onclick="txTipo('i')">Ingreso</button
+            ><button data-t="t" onclick="txTipo('t')">Giro</button
+            ><button data-t="r" onclick="txTipo('r')">Retiro</button>
+          </div>
+          <div class="g2">
+            <div>
+              <label for="txV">Monto</label
+              ><input id="txV" class="money" type="text" inputmode="numeric" placeholder="$ 0" oninput="txPrev()" />
+            </div>
+            <div><label for="txD">Fecha</label><input id="txD" type="date" /></div>
+          </div>
+          <div id="fCat">
+            <label for="txC">Categoría</label
+            ><select id="txC"></select>
+          </div>
+          <div class="g2" id="fCta">
+            <div>
+              <label for="txA" id="lA">Pagué con</label
+              ><select id="txA" onchange="txPrev()"></select>
+            </div>
+            <div id="fB">
+              <label for="txB">Hacia</label
+              ><select id="txB"></select>
+            </div>
+          </div>
+          <label
+            id="fPl"
+            style="display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 10px; color: var(--tx)"
+            ><input id="txPl" type="checkbox" style="width: auto" /> Este pago ya estaba en el plan del mes (cuota,
+            servicio…): no descontarlo otra vez</label
+          >
+          <div id="fQ" hidden>
+            <label for="txQ">Número de cuotas</label
+            ><input id="txQ" type="number" inputmode="numeric" min="1" step="1" value="1" oninput="txPrev()" />
+          </div>
+          <label for="txN">Descripción (opcional)</label><input id="txN" placeholder="Ej: mercado de la semana" />
+          <div class="note" id="txGmf"></div>
+          <button onclick="addTx()" id="txBtn">Guardar gasto</button>
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 16px">
+            <label for="txMes" style="margin: 0; white-space: nowrap">Ver mes</label
+            ><select
+              id="txMes"
+              onchange="
+                txM = this.value;
+                renderTx();
+              "
+            ></select>
+          </div>
+          <div id="txOut"></div>
+          <div id="txCtaOut"></div>
+          <div id="txList" style="margin-top: 6px"></div>
+        </div>
+      </details>
+
+      <!-- VEHÍCULOS: gasolina, mantenimiento, odómetro, pagos con fecha (js/vehiculos.js) -->
+      <details class="card">
+        <summary>🏍️ Moto<span class="tot" id="t_moto"></span></summary>
+        <div class="body">
+          <div class="vch" id="vChips"></div>
+          <div id="vAdd" class="row" style="border-style: solid; margin-bottom: 6px" hidden>
+            <b style="font-size: 15px">Nuevo vehículo</b>
+            <div class="g2">
+              <div><label for="vAn">Nombre</label><input id="vAn" placeholder="Ej: Carro de la casa" /></div>
+              <div>
+                <label for="vAt">Tipo</label
+                ><select id="vAt">
+                  <option value="moto">🏍️ Moto</option>
+                  <option value="carro" selected>🚗 Carro</option>
+                  <option value="otro">🚙 Otro</option>
+                </select>
+              </div>
+            </div>
+            <div class="note">
+              Tendrá su propia gasolina, servicio por km, pagos con fecha e historial. Se suma al resumen y al
+              checklist.
+            </div>
+            <div style="display: flex; gap: 8px">
+              <button onclick="vAdd()">Agregar</button
+              ><button onclick="vAddShow(0)" style="background: var(--bd); color: var(--tx)">Cancelar</button>
+            </div>
+          </div>
+          <div id="vBody">
+            <details class="sub">
+              <summary>⚙️ Datos del vehículo<span class="tot" id="vSum"></span></summary>
+              <div class="body">
+                <div class="g2">
+                  <div><label for="vName">Nombre</label><input id="vName" onchange="vRen(this.value)" /></div>
+                  <div>
+                    <label for="vType">Tipo</label
+                    ><select id="vType" onchange="vTipo(this.value)">
+                      <option value="moto">🏍️ Moto</option>
+                      <option value="carro">🚗 Carro</option>
+                      <option value="otro">🚙 Otro</option>
+                    </select>
+                  </div>
+                </div>
+                <button
+                  id="vDelB"
+                  onclick="vDel(this)"
+                  style="background: transparent; color: var(--bad); padding: 6px 0"
+                >
+                  Eliminar este vehículo
+                </button>
+              </div>
+            </details>
+            <details class="sub">
+              <summary>⛽ Gasolina<span class="tot" id="t_gas"></span></summary>
+              <div class="body">
+                <div class="li" style="margin-top: 2px">
+                  <b style="color: var(--sc, #f59e0b)">⛽ Registrar tanqueada</b><span class="tot" id="t_tank"></span>
+                </div>
+                <div class="g2">
+                  <div>
+                    <label>Km recorridos desde la última tanqueada</label
+                    ><input id="tkm" type="number" inputmode="decimal" />
+                  </div>
+                  <div>
+                    <label>Cuánto pagaste (COP)</label><input id="tc" class="money" type="text" inputmode="numeric" />
+                  </div>
+                </div>
+                <label>Galones cargados (recomendado: da tu rendimiento real y el precio del galón)</label
+                ><input id="tg" type="number" inputmode="decimal" step="0.01" />
+                <button onclick="addTank()">Guardar tanqueada</button>
+                <div id="tankOut" style="margin-top: 10px"></div>
+                <div id="tankLog" style="margin-top: 6px"></div>
+                <div class="note" id="gasNote"></div>
+                <details class="sub" style="margin-top: 8px">
+                  <summary>⚙️ Km al mes, rendimiento y precio<span class="tot" id="t_gp"></span></summary>
+                  <div class="body">
+                    <div class="g2">
+                      <div><label>Km al mes</label><input id="km" type="number" inputmode="decimal" /></div>
+                      <div>
+                        <label>Rendimiento estimado (km/galón)</label
+                        ><input id="rend" type="number" inputmode="decimal" />
+                      </div>
+                    </div>
+                    <label>Precio del galón (estimado)</label
+                    ><input id="precio" class="money" type="text" inputmode="numeric" />
+                    <div class="note">
+                      Estos datos son un estimado. Cuando registres tanqueadas con galones, la app usa tu rendimiento
+                      real y el precio de tu última tanqueada.
+                    </div>
+                    <div class="sec">📈 Predicción del precio</div>
+                    <div id="gpOut"></div>
+                    <label style="display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 10px"
+                      ><input id="gasTrend" type="checkbox" style="width: auto" /> Proyectar el próximo mes si el precio
+                      viene subiendo</label
+                    >
+                    <label for="gasMarg">Margen de seguridad (%)</label
+                    ><input id="gasMarg" type="number" inputmode="decimal" step="1" min="0" placeholder="0" />
+                    <div class="note">
+                      El margen se suma a lo que separas para gasolina. Si al final del mes sobra, ese dinero queda
+                      libre.
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </details>
+            <details class="sub">
+              <summary>🔧 Servicio por kilometraje<span class="tot" id="t_svc"></span></summary>
+              <div class="body">
+                <details class="sub">
+                  <summary>🔩 Básico: repuestos<span class="tot" id="t_bP"></span></summary>
+                  <div class="body">
+                    <div id="bP"></div>
+                    <button onclick="addP('bP')">+ Parte</button>
+                  </div>
+                </details>
+                <div class="g2">
+                  <div><label>Total básico</label><b id="bTot"></b></div>
+                  <div><label>Cada (km)</label><input id="bK" type="number" inputmode="decimal" /></div>
+                </div>
+                <details class="sub">
+                  <summary>🔩 Avanzado: repuestos extra<span class="tot" id="t_aP"></span></summary>
+                  <div class="body">
+                    <div class="note">
+                      Incluye el básico + estas partes. El ajuste de válvulas varía según el mecánico: actualiza su
+                      valor cuando cambie.
+                    </div>
+                    <div id="aP"></div>
+                    <button onclick="addP('aP')">+ Parte</button>
+                  </div>
+                </details>
+                <div class="g2">
+                  <div><label>Total avanzado</label><b id="aTot"></b></div>
+                  <div><label>Cada (km)</label><input id="aK" type="number" inputmode="decimal" /></div>
+                </div>
+                <div class="note" id="svcNote"></div>
+                <div class="note">Cuando toca el avanzado, este reemplaza al básico (no se pagan los dos).</div>
+                <div style="border-top: 1px dashed var(--bd); margin-top: 10px; padding-top: 6px">
+                  <details class="sub">
+                    <summary>🛣️ Odómetro y km por mes<span class="tot" id="t_odo"></span></summary>
+                    <div class="body">
+                      <label>Kilometraje actual del odómetro</label
+                      ><input id="odoIn" type="number" inputmode="decimal" /><button onclick="addOdo()">
+                        Guardar lectura
+                      </button>
+                      <div id="odoOut" style="margin-top: 8px"></div>
+                      <div id="odoLog" style="margin-top: 6px"></div>
+                    </div>
+                  </details>
+                  <div class="g2">
+                    <div>
+                      <label>Odómetro en el último básico</label><input id="cycBk" type="number" inputmode="decimal" />
+                    </div>
+                    <div>
+                      <label>Odómetro en el último avanzado</label
+                      ><input id="cycAk" type="number" inputmode="decimal" />
+                    </div>
+                  </div>
+                  <label>Avisarme cuando falten (km)</label><input id="aviso" type="number" inputmode="decimal" />
+                  <div class="note" id="cycB"></div>
+                  <div class="note" id="cycA"></div>
+                  <label>Odómetro al hacer el servicio (vacío = el actual)</label
+                  ><input id="odoSvc" type="number" inputmode="decimal" />
+                  <input
+                    id="costB"
+                    class="money"
+                    type="text"
+                    inputmode="numeric"
+                    placeholder="Costo real del básico (opcional)"
+                  /><button onclick="doneSvc('b')">✅ Ya hice el básico: usé el ahorro</button>
+                  <input
+                    id="costA"
+                    class="money"
+                    type="text"
+                    inputmode="numeric"
+                    placeholder="Costo real del avanzado (opcional)"
+                    style="margin-top: 8px"
+                  /><button onclick="doneSvc('a')">✅ Ya hice el avanzado: usé el ahorro</button>
+                  <div class="note">
+                    El avanzado también reinicia el ahorro del básico. Si dejas el costo vacío se usa el estimado.
+                  </div>
+                </div>
+              </div>
+            </details>
+            <details class="sub">
+              <summary>📅 Pagos con fecha (SOAT, tecno, impuesto…)<span class="tot" id="t_mant"></span></summary>
+              <div class="body">
+                <div class="note">
+                  Pones la fecha exacta y el costo; la app calcula cuánto apartar cada mes hasta ese día.
+                </div>
+                <div id="mant"></div>
+                <button onclick="addM()">+ Agregar pago</button>
+              </div>
+            </details>
+            <details class="sub">
+              <summary>🧾 Historial de mantenimientos<span class="tot" id="t_log"></span></summary>
+              <div class="body"><div id="motoLog"></div></div>
+            </details>
+          </div>
+        </div>
+      </details>
+
+      <!-- SERVICIOS Y SUSCRIPCIONES (la lista la dibuja lists() en js/listas.js) -->
+      <details class="card">
+        <summary>📱 Servicios y suscripciones<span class="tot" id="t_serv"></span></summary>
+        <div class="body">
+          <div class="note">
+            Telefonía, internet, streaming, cursos… Si lo usas todo el día (celular, internet) elige "Continuo"; en los
+            demás pon cuántas veces lo usas por semana. "En debate" no se descuenta de tu salario hasta que decidas
+            pagarlo.
+          </div>
+          <div id="serv"></div>
+          <button onclick="addS()">+ Agregar servicio</button>
+          <div id="servOut" style="margin-top: 10px"></div>
+        </div>
+      </details>
+
+      <!-- DEUDAS: tarjetas de crédito (js/tarjetas.js) y préstamos (js/listas.js) -->
+      <details class="card">
+        <summary>💳 Deudas<span class="tot" id="t_deu"></span></summary>
+        <div class="body">
+          <div class="sec" style="margin-top: 0">💳 Tarjetas de crédito</div>
+          <div id="tcs"></div>
+          <button onclick="addTC()">+ Agregar tarjeta de crédito</button>
+          <div class="sec" style="margin-top: 18px">🏦 Otras deudas (préstamos, créditos)</div>
+          <div class="note">Interés mensual = saldo × tasa mensual (convertida desde la tasa E.A.).</div>
+          <div id="deudas"></div>
+          <button onclick="addD()">+ Agregar deuda</button>
+        </div>
+      </details>
+
+      <!-- AHORROS: tasa de rendimiento, viajes, fondo de imprevistos y ahorros propios -->
+      <details class="card">
+        <summary>💰 Ahorros<span class="tot" id="t_aho"></span></summary>
+        <div class="body">
+          <details class="sub">
+            <summary>📈 Tasa de rendimiento<span class="tot" id="t_tasa"></span></summary>
+            <div class="body">
+              <label for="tasa">Tasa de rendimiento (% E.A.), la misma para todos los ahorros</label
+              ><input id="tasa" type="number" inputmode="decimal" step="0.01" />
+              <label for="tFecha">Tasa actualizada el</label><input id="tFecha" type="date" />
+              <div class="note" id="tasaNote"></div>
+            </div>
+          </details>
+          <div id="rendBox" class="row" style="border-style: solid; margin: 4px 0 10px"></div>
+          <details class="sub">
+            <summary>✈️ Viajes<span class="tot" id="t_viaje"></span></summary>
+            <div class="body">
+              <div class="g2">
+                <div><label>Meta (COP)</label><input id="meta" class="money" type="text" inputmode="numeric" /></div>
+                <div><label>Plazo (meses)</label><input id="plazo" type="number" inputmode="decimal" /></div>
+              </div>
+              <div class="g2">
+                <div>
+                  <label>Aporte mensual</label><input id="aporte" class="money" type="text" inputmode="numeric" />
+                </div>
+              </div>
+
+              <label style="display: flex; gap: 8px; align-items: center; font-size: 14px"
+                ><input id="auto" type="checkbox" style="width: auto" /> Aporte automático (lo necesario para llegar a
+                la meta)</label
+              >
+              <label>Ya tengo ahorrado para viajes</label
+              ><input id="vSaldo" class="money" type="text" inputmode="numeric" />
+              <label style="margin-top: 12px">Retiros (ej: pasajes, hospedaje)</label>
+              <div id="retV"></div>
+              <button onclick="addR('retV')">+ Registrar retiro</button>
+              <div class="note" id="retVNote"></div>
+              <div id="ahorroOut" style="margin-top: 10px"></div>
+              <div class="note">
+                El aporte no cuenta los rendimientos: lo que generes es un extra. El rendimiento es bruto, sin retención
+                en la fuente.
+              </div>
+            </div>
+          </details>
+          <details class="sub">
+            <summary>🛟 Fondo de imprevistos moto<span class="tot" id="t_fondo"></span></summary>
+            <div class="body">
+              <div class="note">
+                Se arma en máximo 6 meses y luego solo se mantiene. Si lo usas, baja el saldo y el aporte se reactiva
+                solo.
+              </div>
+              <div class="g2">
+                <div>
+                  <label>Meta del fondo</label><input id="fondoMeta" class="money" type="text" inputmode="numeric" />
+                </div>
+                <div>
+                  <label>Ya tengo en el fondo</label><input id="fSaldo" class="money" type="text" inputmode="numeric" />
+                </div>
+              </div>
+              <div class="g2">
+                <div><label>Plazo (1 a 6 meses)</label><input id="fPlazo" type="number" inputmode="decimal" /></div>
+              </div>
+
+              <div class="note" id="fondoNote"></div>
+              <label style="margin-top: 12px">Retiros (ej: llantas de la moto, reparación)</label>
+              <div id="retF"></div>
+              <button onclick="addR('retF')">+ Registrar retiro</button>
+              <div class="note" id="retFNote"></div>
+            </div>
+          </details>
+          <div id="ahos"></div>
+          <button onclick="addAho()">+ Agregar ahorro</button>
+        </div>
+      </details>
+
+      <!-- MIS CUENTAS Y TARJETAS (js/cuentas.js) -->
+      <details class="card">
+        <summary>🏦 Mis cuentas y tarjetas<span class="tot" id="t_cta"></span></summary>
+        <div class="body">
+          <div class="note" style="margin-top: 0">
+            Aquí van todas las cuentas desde donde pagas o recibes plata: bancos, tarjetas, billeteras y efectivo. Marca
+            "Cobra 4x1000" en las que te cobran el impuesto al pagar, girar o retirar; la app lo calcula sola (0,4% de
+            cada salida).
+          </div>
+          <div id="ctas"></div>
+          <button onclick="addCta()">+ Agregar cuenta</button>
+        </div>
+      </details>
+
+      <!-- SINCRONIZACIÓN EN LA NUBE: cifrada de extremo a extremo (js/sincronizacion.js y js/pantalla-nube.js) -->
+      <details class="card" id="nbCard">
+        <summary>☁️ Sincronización en la nube<span class="tot" id="t_nube"></span></summary>
+        <div class="body"><div id="nbBox"></div></div>
+      </details>
+      <button class="tile" onclick="hmOpen()">
+        <span class="tt">📊 Historial por mes</span><span class="tot" id="t_hm"></span
+        ><span class="ch" aria-hidden="true">›</span>
+      </button>
+    </main>
+
+    <!-- HISTORIAL POR MES: pestaña con el gráfico y el detalle de cada mes (js/historial.js) -->
+    <section id="hmView" class="page" aria-label="Historial por mes">
+      <header>
+        <div>
+          <button class="back" onclick="pgBack()">‹ Atrás</button>
+          <h1>📊 Historial por mes</h1>
+        </div>
+      </header>
+      <main>
+        <div class="note" style="margin: 0 0 8px">Toca una barra para ver el detalle de ese mes.</div>
+        <div class="chart" id="hmChart"></div>
+        <div class="lg">
+          <span><b style="color: var(--ok)">●</b> Ingresos</span><span><b style="color: #f59e0b">●</b> Gastos</span>
+        </div>
+        <div class="mnav">
+          <button onclick="hmGo(-1)" aria-label="Mes anterior">‹</button><b id="hmLbl"></b
+          ><button onclick="hmGo(1)" aria-label="Mes siguiente">›</button>
+        </div>
+        <div id="hmOut"></div>
+      </main>
+    </section>
+
+    <!-- CÓDIGO DE LA APP. El ORDEN importa: cada archivo usa funciones de los anteriores
+         y inicio.js va de último porque arranca todo. -->
+    <script src="js/utilidades.js"></script>
+    <script src="js/estado.js"></script>
+    <script src="js/cuentas.js"></script>
+    <script src="js/tarjetas.js"></script>
+    <script src="js/listas.js"></script>
+    <script src="js/vehiculos.js"></script>
+    <script src="js/notificaciones.js"></script>
+    <script src="js/checklist.js"></script>
+    <script src="js/transacciones.js"></script>
+    <script src="js/historial.js"></script>
+    <script src="js/calculo.js"></script>
+    <script src="js/navegacion.js"></script>
+    <script src="js/sincronizacion.js"></script>
+    <script src="js/pantalla-nube.js"></script>
+    <script src="js/pwa.js"></script>
+    <script src="js/inicio.js"></script>
+  </body>
+</html>
