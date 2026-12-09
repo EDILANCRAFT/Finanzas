@@ -13,6 +13,7 @@
     <!-- Que los buscadores no muestren la página -->
     <meta name="robots" content="noindex, nofollow" />
     <title>Finanzas</title>
+    <meta name="claude:search" content="App de finanzas personales para el celular: salario del mes, checklist de lo que hay que separar, gastos, ingresos, giros y retiros, tarjetas de crédito y deudas, ahorros con metas, gastos de moto o carro e historial por mes. Tema oscuro con tarjetas y pestañas, y pantalla de carga con un reloj de arena. Guarda una copia cifrada con contraseña. Parecida a un presupuesto personal o una libreta de cuentas." />
     <!-- App instalable: Android ("Instalar app") e iPhone ("Agregar a inicio") -->
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#000000" />
@@ -22,28 +23,22 @@
     <meta name="apple-mobile-web-app-title" content="Finanzas" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="preload" href="icons/fondo-carga.jpg" as="image" />
     <link rel="stylesheet" href="css/estilos.css" />
   </head>
   <body>
     <!-- Pantalla de carga (se oculta sola al terminar de arrancar: ver js/splash.js) -->
     <div id="splash" role="status" aria-label="Cargando">
-      <div class="sp-r">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="44" fill="none" stroke="#1e2a3a" stroke-width="6" />
-          <circle
-            cx="50"
-            cy="50"
-            r="44"
-            fill="none"
-            stroke="#3b9eff"
-            stroke-width="6"
-            stroke-linecap="round"
-            stroke-dasharray="70 207"
-          /></svg
-        ><span>💰</span>
+      <div class="sp-arriba"><div class="sp-t">Finanzas</div></div>
+      <div class="sp-abajo">
+        <div class="sp-r">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="8" />
+            <circle cx="50" cy="50" r="42" fill="none" stroke="#2dd4bf" stroke-width="8" stroke-linecap="round" stroke-dasharray="66 198" />
+          </svg>
+        </div>
+        <div class="sp-s">Cargando tus cuentas…</div>
       </div>
-      <div class="sp-t">Finanzas</div>
-      <div class="sp-s">Cargando tus cuentas…</div>
     </div>
     <script src="js/splash.js"></script>
     <!-- PANTALLA PRINCIPAL. Cada <details class="card"> (menos el Resumen) se convierte al

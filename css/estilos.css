@@ -715,44 +715,67 @@ button:disabled {
   position: fixed;
   inset: 0;
   z-index: 99;
-  background: #000;
+  /* La imagen del reloj de arena a pantalla completa */
+  background: #000 url("../icons/fondo-carga.jpg") center / cover no-repeat;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + 9vh) 24px calc(env(safe-area-inset-bottom, 0px) + 6vh);
   transition: opacity 0.4s ease;
+}
+/* Sombra arriba y abajo para que el texto se lea; el centro (el reloj) queda limpio */
+#splash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.2) 24%,
+    rgba(0, 0, 0, 0) 45%,
+    rgba(0, 0, 0, 0.15) 70%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+}
+/* En pantallas anchas (PC) se ve la imagen completa, con negro a los lados */
+@media (min-aspect-ratio: 4/5) {
+  #splash {
+    background-size: contain;
+  }
 }
 #splash.hide {
   opacity: 0;
   pointer-events: none;
 }
-.sp-r {
+.sp-arriba,
+.sp-abajo {
   position: relative;
-  width: 112px;
-  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.sp-r {
+  width: 40px;
+  height: 40px;
 }
 .sp-r svg {
   width: 100%;
   height: 100%;
   animation: spin 1.1s linear infinite;
 }
-.sp-r span {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 44px;
-}
 .sp-t {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--tx);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8);
 }
 .sp-s {
-  font-size: 13px;
-  color: var(--mu);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
 }
 @keyframes spin {
   to {
@@ -765,5 +788,46 @@ button:disabled {
   }
   #splash {
     transition: none;
+  }
+}
+
+/* ============================================================
+ * MARCA DE AGUA — la imagen de fondo detrás de toda la app
+ * ============================================================ */
+/* La imagen va DETRÁS del contenido (los textos no se opacan) y las tarjetas
+   son un poco translúcidas para que se asome a través de ellas.
+   Para hacerla más o menos visible, cambia el número de --marca (0 a 1). */
+:root {
+  --marca: 0.42;
+}
+/* Pantalla principal: la imagen fija detrás de todo */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("../icons/marca-agua.jpg") center / cover no-repeat;
+  opacity: var(--marca);
+}
+/* Pestañas: la misma imagen como fondo propio (se queda quieta al desplazarse) */
+.page {
+  background:
+    linear-gradient(rgba(0, 0, 0, calc(1 - var(--marca))), rgba(0, 0, 0, calc(1 - var(--marca)))),
+    url("../icons/marca-agua.jpg") center / cover no-repeat,
+    var(--bg);
+}
+/* Tarjetas y botones grandes translúcidos */
+.card,
+.tile {
+  background: rgba(13, 17, 23, 0.8);
+}
+/* En pantallas anchas (PC) se ve la imagen completa, centrada */
+@media (min-aspect-ratio: 4/5) {
+  body::before {
+    background-size: contain;
+  }
+  .page {
+    background-size: auto, contain, auto;
   }
 }

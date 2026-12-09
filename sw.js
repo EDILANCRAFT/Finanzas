@@ -9,7 +9,7 @@
  * Al publicar una versión nueva no hace falta cambiar nada aquí.
  * ========================================================================== */
 
-const CACHE = "finanzas-app-v1";
+const CACHE = "finanzas-app-v3";
 const ARCHIVOS = [
   "./",
   "index.html",
@@ -36,6 +36,8 @@ const ARCHIVOS = [
   "icons/icono-512.png",
   "icons/apple-touch-icon.png",
   "icons/favicon-32.png",
+  "icons/fondo-carga.jpg",
+  "icons/marca-agua.jpg",
 ];
 
 // Al instalarse: guarda todos los archivos de la app.

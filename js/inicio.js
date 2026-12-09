@@ -123,5 +123,5 @@ tintSubs();
 nube.start({ onApplied: refrescarTodo, onStatus: estadoNube, choose: elegirDatos });
 pintarNube();
 
-// Oculta la pantalla de carga (se muestra mínimo 0,8 s para que no parpadee).
-setTimeout(window.hideSplash, Math.max(0, 800 - (Date.now() - window.T0)));
+// Oculta la pantalla de carga (se muestra mínimo 1,2 s para que se alcance a ver).
+setTimeout(window.hideSplash, Math.max(0, 1200 - (Date.now() - window.T0)));
